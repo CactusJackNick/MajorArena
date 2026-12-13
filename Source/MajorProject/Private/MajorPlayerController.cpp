@@ -3,7 +3,19 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 
-class ACharacter;
+void AMajorPlayerController::OnPossess(APawn* InPawn)
+{
+	Super::OnPossess(InPawn);
+	// The player and mutants share a character base. Apply tuning only to the player.
+	if (ACharacter* PlayerCharacter = GetCharacter())
+	{
+		if (UCharacterMovementComponent* Movement = PlayerCharacter->GetCharacterMovement())
+		{
+			Movement->MaxAcceleration = GroundAcceleration;
+			Movement->BrakingDecelerationWalking = GroundBraking;
+		}
+	}
+}
 
 void AMajorPlayerController::BeginPlay()
 {
@@ -44,38 +56,50 @@ void AMajorPlayerController::SetupInputComponent()
 
 		InputComponent->BindAxis(TEXT("LookUp"), this, &AMajorPlayerController::RequestLookUp);
 		InputComponent->BindAxis(TEXT("LookRight"), this, &AMajorPlayerController::RequestLookRight);
+		InputComponent->BindAxis(TEXT("LookUpRate"), this, &AMajorPlayerController::RequestStickPitch);
+		InputComponent->BindAxis(TEXT("LookRightRate"), this, &AMajorPlayerController::RequestStickYaw);
 	}
 }
 
 
 void AMajorPlayerController::RequestMoveForward(float AxisValue)
 {
-
-	if (AxisValue != 0.f)
+	APawn* ControlledPawn = GetPawn();
+	if (AxisValue != 0.f && IsValid(ControlledPawn))
 	{
 		FRotator const ControlSpaceRot = GetControlRotation();
 		// transform to world space and add it
-		GetPawn()->AddMovementInput(FRotationMatrix(ControlSpaceRot).GetScaledAxis(EAxis::X), AxisValue);
+		ControlledPawn->AddMovementInput(FRotationMatrix(ControlSpaceRot).GetScaledAxis(EAxis::X), AxisValue);
 	}
 }
 
 void AMajorPlayerController::RequestMoveRight(float AxisValue)
 {
-
-	if (AxisValue != 0.f)
+	APawn* ControlledPawn = GetPawn();
+	if (AxisValue != 0.f && IsValid(ControlledPawn))
 	{
 		FRotator const ControlSpaceRot = GetControlRotation();
 		// transform to world space and add it
-		GetPawn()->AddMovementInput(FRotationMatrix(ControlSpaceRot).GetScaledAxis(EAxis::Y), AxisValue);
+		ControlledPawn->AddMovementInput(FRotationMatrix(ControlSpaceRot).GetScaledAxis(EAxis::Y), AxisValue);
 	}
 }
 
 void AMajorPlayerController::RequestLookUp(float AxisValue)
 {
-	AddPitchInput(AxisValue * BaseLookUpRate * GetWorld()->GetDeltaSeconds());
+	AddPitchInput(AxisValue * MouseSensitivity);
 }
 
 void AMajorPlayerController::RequestLookRight(float AxisValue)
+{
+	AddYawInput(AxisValue * MouseSensitivity);
+}
+
+void AMajorPlayerController::RequestStickPitch(float AxisValue)
+{
+	AddPitchInput(AxisValue * BaseLookUpRate * GetWorld()->GetDeltaSeconds());
+}
+
+void AMajorPlayerController::RequestStickYaw(float AxisValue)
 {
 	AddYawInput(AxisValue * BaseLookRightRate * GetWorld()->GetDeltaSeconds());
 }
@@ -91,15 +115,25 @@ void AMajorPlayerController::RequestJump()
 
 void AMajorPlayerController::RequestCrouch()
 {
-	if (!GetCharacter()->GetCharacterMovement()->IsMovingOnGround()) { return; }
-	if (GetCharacter())
+	ACharacter* ControlledCharacter = GetCharacter();
+	if (!IsValid(ControlledCharacter))
 	{
-		GetCharacter()->Crouch();
+		return;
 	}
 
-	if (GetCharacter()->bIsCrouched)
+	UCharacterMovementComponent* Movement = ControlledCharacter->GetCharacterMovement();
+	if (!IsValid(Movement) || !Movement->IsMovingOnGround())
 	{
-		GetCharacter()->UnCrouch();
+		return;
+	}
+
+	if (ControlledCharacter->bIsCrouched)
+	{
+		ControlledCharacter->UnCrouch();
+	}
+	else
+	{
+		ControlledCharacter->Crouch();
 	}
 }
 

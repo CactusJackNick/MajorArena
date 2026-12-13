@@ -22,6 +22,8 @@ public:
 	void RequestMoveRight(float AxisValue);
 	void RequestLookUp(float AxisValue);
 	void RequestLookRight(float AxisValue);
+	void RequestStickPitch(float AxisValue);
+	void RequestStickYaw(float AxisValue);
 
 	void RequestJump();
 	void RequestCrouch();
@@ -32,11 +34,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void RequestSprintEnd();
 
-	// Base lookup rate, in deg/sec. Other scaling may affect final lookup rate.
+	// Match the old mouse response at 60 FPS. Mouse axes already report displacement.
+	UPROPERTY(EditDefaultsOnly, Category = "Look", meta = (ClampMin = "0.0"))
+	float MouseSensitivity = 1.5f;
+
+	// Stick pitch rate in degrees per second.
 	UPROPERTY(EditAnywhere, Category = "Look")
 	float BaseLookUpRate = 90.0f;
 
-	// Base lookup rate, in deg/sec. Other scaling may affect final lookup rate.
+	// Stick yaw rate in degrees per second.
 	UPROPERTY(EditAnywhere, Category = "Look")
 	float BaseLookRightRate = 90.0f;
 
@@ -48,6 +54,14 @@ public:
 	float FlickThreshold = 0.75f;
 
 protected:
+	virtual void OnPossess(APawn* InPawn) override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Movement", meta = (ClampMin = "0.0"))
+	float GroundAcceleration = 3200.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Movement", meta = (ClampMin = "0.0"))
+	float GroundBraking = 2800.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
 	float WalkSpeed = 600.0f;
 
