@@ -73,10 +73,10 @@ Plugins/*/Intermediate/*
 # Cache files for the editor to use
 DerivedDataCache/*
 
-# Ignore Unreal Engine-specific cache
-# -----------------------------------------------------
-*.uasset
-
-# Ignore Starter Content
-Content/StarterContent/
+# Keep project assets and World Partition actor packages in Git.
+# Restore the third-party pack separately for this public repository.
+/Content/Arena/
+/LocalBackups/
+/Content/Developers/
+/Content/Collections/
 
