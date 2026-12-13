@@ -33,12 +33,9 @@ void AMajorPlayerController::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (IsSprinting)
+	if (IsSprinting && !IsMovingForward())
 	{
-		if (!IsMovingForward())
-		{
-			RequestSprintEnd();
-		}
+		RequestSprintEnd();
 	}
 }
 
@@ -50,9 +47,7 @@ void AMajorPlayerController::SetupInputComponent()
 		InputComponent->BindAction(TEXT("Jump"), EInputEvent::IE_Pressed, this, &AMajorPlayerController::RequestJump);
 		InputComponent->BindAction(TEXT("Crouch"), EInputEvent::IE_Pressed, this, &AMajorPlayerController::RequestCrouch);
 
-		//FInputActionBinding sprintPressed = InputComponent->BindAction(TEXT("Sprint"), EInputEvent::IE_Pressed, this, &AMajorPlayerController::RequestSprintStart);
-		//InputComponent->BindAction(TEXT("Sprint"), EInputEvent::IE_Released, this, &AMajorPlayerController::RequestSprintEnd);
-		//sprintPressed.bConsumeInput = false;
+		// BP_CharacterBase handles sprint input and calls RequestSprintStart/End.
 
 		InputComponent->BindAxis(TEXT("LookUp"), this, &AMajorPlayerController::RequestLookUp);
 		InputComponent->BindAxis(TEXT("LookRight"), this, &AMajorPlayerController::RequestLookRight);
@@ -139,39 +134,30 @@ void AMajorPlayerController::RequestCrouch()
 
 void AMajorPlayerController::RequestSprintStart()
 {
-	//if (IsMovingForward())
-	ACharacter* ThisCharacter = GetCharacter();
-	if (ThisCharacter)
+	ACharacter* ControlledCharacter = GetCharacter();
+	if (!IsValid(ControlledCharacter) || !IsMovingForward())
 	{
-		// Only start sprinting if the player is moving forward
-		if (IsMovingForward())
-		{
-			UCharacterMovementComponent* MovementComponent = GetCharacter()->GetCharacterMovement();
-			if (MovementComponent)
-			{
-				MovementComponent->MaxWalkSpeed = SprintSpeed;
-				UE_LOG(LogTemp, Warning, TEXT("Sprint started"));
-
-				IsSprinting = true;
-			}
-		}
+		return;
 	}
-	else
+
+	UCharacterMovementComponent* Movement = ControlledCharacter->GetCharacterMovement();
+	if (IsValid(Movement))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Sprint restricted: Not moving forward"));
+		Movement->MaxWalkSpeed = SprintSpeed;
+		IsSprinting = true;
 	}
 }
 
 void AMajorPlayerController::RequestSprintEnd()
 {
-	
-	if (GetCharacter())
+	IsSprinting = false;
+	ACharacter* ControlledCharacter = GetCharacter();
+	if (IsValid(ControlledCharacter))
 	{
-		UCharacterMovementComponent* MovementComponent = GetCharacter()->GetCharacterMovement();
-		if (MovementComponent)
+		UCharacterMovementComponent* Movement = ControlledCharacter->GetCharacterMovement();
+		if (IsValid(Movement))
 		{
-			MovementComponent->MaxWalkSpeed = WalkSpeed; // Reset to normal walking speed
-			IsSprinting = false;
+			Movement->MaxWalkSpeed = WalkSpeed;
 		}
 	}
 }
@@ -180,7 +166,7 @@ void AMajorPlayerController::RequestSprintEnd()
 bool AMajorPlayerController::IsMovingForward() const
 {
 	ACharacter* LocalCharacter = GetCharacter();
-	if (LocalCharacter)
+	if (IsValid(LocalCharacter))
 	{
 		FVector Velocity = LocalCharacter->GetVelocity();
 		FVector ForwardVector = LocalCharacter->GetActorForwardVector();
