@@ -6,6 +6,8 @@
 #include "GameFramework/Character.h"
 #include "MajorCharacterBase.generated.h"
 
+class UProjectileMovementComponent;
+
 UCLASS()
 class MAJORPROJECT_API AMajorCharacterBase : public ACharacter
 {
@@ -14,6 +16,9 @@ class MAJORPROJECT_API AMajorCharacterBase : public ACharacter
 public:
 	// Sets default values for this character's properties
 	AMajorCharacterBase();
+
+	UFUNCTION(BlueprintCallable, Category = "Abilities")
+	bool FireHomingVolley(TSubclassOf<ACharacter> EnemyClass, TSubclassOf<AActor> ArrowClass);
 
 protected:
 	// Called when the game starts or when spawned
@@ -26,4 +31,19 @@ public:
 	// Called to bind functionality to input
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
+private:
+	struct FVolleyArrow
+	{
+		TWeakObjectPtr<AActor> Arrow;
+		TWeakObjectPtr<ACharacter> Target;
+		TWeakObjectPtr<UProjectileMovementComponent> Movement;
+		float LaunchTimeRemaining;
+	};
+
+	int32 LastDodgeMontageInstance = INDEX_NONE;
+	TArray<FVolleyArrow> VolleyArrows;
+	void UpdateHomingVolley(float DeltaTime);
+
+	UFUNCTION()
+	void OnVolleyArrowOverlap(AActor* Arrow, AActor* OtherActor);
 };
