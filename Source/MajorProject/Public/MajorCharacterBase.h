@@ -17,10 +17,51 @@ public:
 	// Sets default values for this character's properties
 	AMajorCharacterBase();
 
-	UFUNCTION(BlueprintCallable, Category = "Abilities")
+	UFUNCTION(BlueprintCallable, Category = "Abilities|Homing Volley")
 	bool FireHomingVolley(TSubclassOf<ACharacter> EnemyClass, TSubclassOf<AActor> ArrowClass);
 
+	UFUNCTION(BlueprintCallable, BlueprintPure = false, Category = "Abilities|Homing Volley")
+	TArray<ACharacter*> FindHomingVolleyTargets(TSubclassOf<ACharacter> EnemyClass, TArray<ACharacter*>& Enemies) const;
+
+	UFUNCTION(BlueprintCallable, Category = "Abilities|Homing Volley")
+	bool LaunchHomingVolleyAtTarget(ACharacter* Target, TSubclassOf<AActor> ArrowClass, const TArray<ACharacter*>& Enemies);
+
 protected:
+	// Shared by the ability lockout timer and the action-bar display.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Abilities|Homing Volley", meta = (ClampMin = "0.0", Units = "s"))
+	float HomingVolleyCooldown = 10.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Abilities|Homing Volley", meta = (ClampMin = "1.0", Units = "cm"))
+	float VolleyRange = 3000.f;
+
+	// Speed in cm/s while the arrows fan out.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Abilities|Homing Volley|Flight", meta = (ClampMin = "1.0"))
+	float VolleyLaunchSpeed = 850.f;
+
+	// Maximum speed in cm/s after the arrows start homing.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Abilities|Homing Volley|Flight", meta = (ClampMin = "1.0"))
+	float VolleyMaxSpeed = 2000.f;
+
+	// Speed gained each second while homing, in cm/s².
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Abilities|Homing Volley|Flight", meta = (ClampMin = "0.0"))
+	float VolleyAcceleration = 2600.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Abilities|Homing Volley|Flight", meta = (ClampMin = "0.0", Units = "s"))
+	float VolleyLaunchDuration = 0.26f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Abilities|Homing Volley|Flight", meta = (ClampMin = "0.0", ClampMax = "60.0", Units = "deg"))
+	float VolleySpread = 15.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Abilities|Homing Volley|Flight", meta = (ClampMin = "-45.0", ClampMax = "60.0", Units = "deg"))
+	float VolleyLaunchPitch = 22.f;
+
+	// Homing turn rate in degrees per second.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Abilities|Homing Volley|Flight", meta = (ClampMin = "1.0"))
+	float VolleyTurnRate = 420.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Abilities|Homing Volley|Flight", meta = (ClampMin = "0.1", Units = "s"))
+	float VolleyLifetime = 4.f;
+
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
