@@ -4,9 +4,12 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "MajorElementalArrow.h"
 #include "MajorCharacterBase.generated.h"
 
 class UProjectileMovementComponent;
+class UParticleSystemComponent;
+class UParticleSystem;
 
 UCLASS()
 class MAJORPROJECT_API AMajorCharacterBase : public ACharacter
@@ -26,7 +29,29 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Abilities|Homing Volley")
 	bool LaunchHomingVolleyAtTarget(ACharacter* Target, TSubclassOf<AActor> ArrowClass, const TArray<ACharacter*>& Enemies);
 
+	UFUNCTION(BlueprintCallable, Category = "Abilities|Elemental Arrows")
+	bool ShootElementalArrow(TSubclassOf<AMajorElementalArrow> ArrowClass, TSubclassOf<AMajorCharacterBase> EnemyClass);
+
+	UFUNCTION(BlueprintPure, Category = "Abilities|Elemental Arrows")
+	float GetElementalCooldownRemaining(EMajorArrowElement Element) const;
+
+	UFUNCTION(BlueprintPure, Category = "Combat|Status Effects")
+	float ScaleOutgoingAttackDamage(float BaseDamage) const;
+
+	void ApplyElementalDamage(float Damage);
+	void StartBurn(float DamagePerTick, int32 TickCount, float Interval, UParticleSystem* Effect);
+	void ApplyAttackWeakness(float Reduction, float Duration);
+
 protected:
+	UFUNCTION(BlueprintImplementableEvent, Category = "Combat|Status Effects")
+	void ReceiveElementalHealthChange(float Amount);
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Abilities|Fire Bomb", meta = (ClampMin = "0.0", Units = "s"))
+	float FireBombCooldown = 8.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Abilities|Poison Smoke", meta = (ClampMin = "0.0", Units = "s"))
+	float PoisonSmokeCooldown = 12.f;
+
 	// Shared by the ability lockout timer and the action-bar display.
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Abilities|Homing Volley", meta = (ClampMin = "0.0", Units = "s"))
 	float HomingVolleyCooldown = 10.f;
@@ -64,6 +89,7 @@ protected:
 
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 public:	
 	// Called every frame
@@ -84,6 +110,20 @@ private:
 	int32 LastDodgeMontageInstance = INDEX_NONE;
 	TArray<FVolleyArrow> VolleyArrows;
 	void UpdateHomingVolley(float DeltaTime);
+
+	float FireBombReadyAt = 0.f;
+	float PoisonSmokeReadyAt = 0.f;
+	float AttackWeaknessEndsAt = 0.f;
+	float AttackDamageMultiplier = 1.f;
+	float BurnDamagePerTick = 0.f;
+	int32 RemainingBurnTicks = 0;
+	FTimerHandle BurnTimer;
+
+	UPROPERTY()
+	TObjectPtr<UParticleSystemComponent> ActiveBurnEffect;
+
+	void TickBurn();
+	void StopBurn();
 
 	UFUNCTION()
 	void OnVolleyArrowOverlap(AActor* Arrow, AActor* OtherActor);
