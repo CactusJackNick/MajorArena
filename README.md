@@ -34,3 +34,7 @@ Keep both `Content/__ExternalActors__` and `Content/__ExternalObjects__` with
 their maps. Review actor deletions alongside the corresponding level changes.
 Build output and editor caches are ignored. Review any new third-party content
 before publishing. Edits under `Content/Arena` require a separate private backup.
+
+See the [UE 5.4 repository audit](Docs/RepositoryAudit-2026-12-30.md) for asset
+disposition, verified builds, local-only template content and remaining validation
+limits. The accompanying inventory records all 225 files reviewed in that audit.

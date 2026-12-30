@@ -1,3 +1,5 @@
+#if WITH_EDITOR
+
 #include "Editor.h"
 #include "EdGraphNode_Comment.h"
 #include "EdGraphSchema_K2.h"
@@ -766,3 +768,5 @@ namespace
 
 	FBlueprintElementalSetup Setup;
 }
+
+#endif // WITH_EDITOR

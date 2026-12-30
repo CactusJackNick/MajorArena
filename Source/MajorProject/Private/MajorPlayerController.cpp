@@ -165,20 +165,14 @@ void AMajorPlayerController::RequestSprintEnd()
 
 bool AMajorPlayerController::IsMovingForward() const
 {
-	ACharacter* LocalCharacter = GetCharacter();
-	if (IsValid(LocalCharacter))
+	const APawn* ControlledPawn = GetPawn();
+	if (!IsValid(ControlledPawn))
 	{
-		FVector Velocity = LocalCharacter->GetVelocity();
-		FVector ForwardVector = LocalCharacter->GetActorForwardVector();
-
-		FVector NormalizedVelocity = Velocity.GetSafeNormal();
-		FVector NormalizedForward = ForwardVector.GetSafeNormal();
-
-		float DotProduct = FVector::DotProduct(NormalizedVelocity, NormalizedForward);
-
-		return Velocity.SizeSquared() > 0.0f && DotProduct > 0.7f; // Adjusted threshold
+		return false;
 	}
 
-	return false;
+	const FVector CameraForward = FRotator(0.f, GetControlRotation().Yaw, 0.f).Vector();
+	const FVector Input = ControlledPawn->GetPendingMovementInputVector();
+	const FVector Direction = Input.IsNearlyZero() ? ControlledPawn->GetLastMovementInputVector() : Input;
+	return FVector::DotProduct(Direction.GetSafeNormal2D(), CameraForward) > 0.65f;
 }
-
